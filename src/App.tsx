@@ -293,9 +293,11 @@ export default function App() {
   return (
 		<div className="w-screen h-screen bg-black-900 relative overflow-hidden">
 			{/* PLAYER HEALTH */}
-			<div className="absolute w-[400px] flex justify-center text-3xl top-10 right-1/2 translate-x-[200px]">
-				{names[boardPositions[0]]}'s turn
-			</div>
+			{gameState != "select-card" && (
+				<div className="absolute w-[400px] flex justify-center text-3xl top-10 right-1/2 translate-x-[200px]">
+					{names[boardPositions[0]]}'s turn
+				</div>
+			)}
 			{/* PLAYER HEALTH */}
 			<div className="absolute flex flex-col items-center top-22 right-1/2 -translate-x-127">
                 <div className="text-white mb-2">{names[boardPositions[0]]}</div>
@@ -426,7 +428,7 @@ export default function App() {
 					</motion.div>
 				)}
 				{/* DEAL DAMAGE BUTTON */}
-				{(gameState == "attack-deal-damage") && (
+				{gameState == "attack-deal-damage" && (
 					<motion.button
 						initial={{ opacity: 0, y: 20 }}
 						animate={{ opacity: 1, y: 0 }}
