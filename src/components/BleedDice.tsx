@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import bleed from "../assets/icons/bleed.png";
 import miss from "../assets/icons/miss.png";
 import type { BleedDieProps, SingleDieProps } from "../types/types";
+import { coinFlip } from "../utils/random";
 
 function SingleBleedDie({ value, rolling }: SingleDieProps) {
 	const Icon = value === 1 ? bleed : miss;
@@ -53,15 +54,12 @@ export default function BleedDice({ maxBleed=3, rollType, rolled, rollable=true,
 
 		setRolling(true);
 
-		const interval = setInterval(() => {
-			setValue(Math.round(Math.random()));
-		}, 100);
+		const interval = setInterval(() => setValue(coinFlip()), 100);
 
 		setTimeout(() => {
 			clearInterval(interval);
 
-			const result =
-				Math.random() < 0.5 ? 0 : 1;
+			const result = coinFlip();
 
 			setValue(result);
 

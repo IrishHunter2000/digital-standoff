@@ -11,6 +11,7 @@ import { teamDecks } from "./context/team-decks";
 import type { CardData, GameBoardCards, GameBoardHealths, GameBoardNames, GameBoardDecks, Turn } from "./types/types";
 import shield from "./assets/icons/shield.png";
 import evade from "./assets/icons/evade.png";
+import { randomChoice, randomInt } from "./utils/random";
 
 const names: GameBoardNames = { player: "Player", left: "CPU 1", center: "CPU 2", right: "CPU 3" };
 
@@ -74,9 +75,7 @@ export default function App() {
 		const remainingDecks = teamDecks.filter((deck) => deck.name !== selectedDeck);
 
 		// shuffle remaining
-		const shuffled = [
-			...remainingDecks,
-		].sort(() => Math.random() - 0.5);
+		const shuffled = shuffleDeck(remainingDecks);
 
 		setDecks({
 			player: shuffleDeck(playerDeck.champions),
@@ -89,10 +88,10 @@ export default function App() {
 		setShowTeamReveal(true);
 	}
 
-	function shuffleDeck(deck: CardData[]) {
+	function shuffleDeck<T>(deck: T[]) {
 		const shuffled = [...deck];
 		for (let i = shuffled.length - 1; i > 0; i--) {
-			const j = Math.floor(Math.random() * (i + 1));
+			const j = randomInt(0, i);
 
 			[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
 		}
@@ -126,19 +125,16 @@ export default function App() {
 		}));
 
 		const newTurnOrder = determineTurnOrder(newPlayedCards);
-		const newBoard = newTurnOrder[0] == "player" ? boardPositions : advanceTurn(newTurnOrder);
+		const newBoard = setBoardForNewRound(newTurnOrder)
+		setTurnOrder(newTurnOrder);
 		if (newBoard[0] != "player") {
-			setSelectedTarget(newBoard[Math.floor(Math.random() * 3) + 1]);
+			setSelectedTarget(randomChoice(newBoard.slice(1)));
 			setGameState("attack-roll-power");
 		} else {
 			setSelectedTarget(null);
 			setGameState("select-target");
 		}
 	}
-
-	// function getRandomCard(deck: CardData[]) {
-	// 	return deck[Math.floor(Math.random() * deck.length)];
-	// }
 
 	function determineTurnOrder(playedCards: GameBoardCards) {
 		const sortedTurnOrder = (Object.entries(playedCards) as [Turn, CardData | null][])
@@ -151,9 +147,18 @@ export default function App() {
 				return (cardB.power - cardA.power);
 			})
 			.map(([player]) => player);
-
-		setTurnOrder(sortedTurnOrder);
 		return sortedTurnOrder;
+	}
+
+	function setBoardForNewRound(newTurnOrder: Turn[]) {
+		const newBoard = rotateBoardToPlayer(newTurnOrder[0]);
+		setBoardPositions(newBoard);
+		return newBoard;
+	}
+
+	function rotateBoardToPlayer(player: Turn) {
+		const boardIndex = boardPositions.indexOf(player);
+		return boardPositions.map((_, index) => boardPositions[(boardIndex + index) % boardPositions.length]);
 	}
 
 	function confirmTarget() {
@@ -198,6 +203,7 @@ export default function App() {
 	}
 	
 	function drawCard() {
+		if (!decks.player.length) return;
 		const drawnCard = decks.player[0];
 
 		setHand((prevHand) => {
@@ -212,34 +218,28 @@ export default function App() {
 		}));
 	}
 
-	function advanceTurn(newTurnOrder=turnOrder) {
+	function advanceTurn(newTurnOrder: Turn[]) {
 		const currentTurnIndex = newTurnOrder.indexOf(boardPositions[0]);
-
 		const nextTurn = newTurnOrder[(currentTurnIndex + 1) % newTurnOrder.length];
-
-		const boardIndex = boardPositions.indexOf(nextTurn);
-		const newBoard = boardPositions.map(
-			(_, index) =>
-				boardPositions[
-					(boardIndex +
-						index) %
-						boardPositions.length
-				]
-		);
+		const newBoard = rotateBoardToPlayer(nextTurn);
 		setBoardPositions(newBoard);
 		return newBoard;
 	}
 
 	function finishTurn() {
-		const newBoard = advanceTurn();
-		const newTarget = newBoard[Math.floor(Math.random() * 3) + 1]
-		if (newBoard[0] != "player") setSelectedTarget(newTarget);
-		else setSelectedTarget(null);
+		const newBoard = advanceTurn(turnOrder);
+		const newTarget = randomChoice(newBoard.slice(1));
+		if (newBoard[0] != "player") {
+			setSelectedTarget(newTarget);
+			setGameState("attack-roll-power");
+		} else {
+			setSelectedTarget(null);
+			setGameState("select-target");
+		}
 		setPowerDamage(0);
 		setEvadedDamage(0);
 		setLostHealth(0);
 		setBleedDamage(0);
-		setGameState("attack-roll-power");
 	}
 
 	function finishRound() {
@@ -255,9 +255,7 @@ export default function App() {
 			};
 
 			setTimeout(() => {
-				if (updatedReserves.player.length != decks.player.length) {
-					setReserves(updatedReserves);
-				}
+				setReserves(updatedReserves);
 
 				// setMovingToReserve([]);
 			}, 500);
@@ -270,11 +268,12 @@ export default function App() {
 		setGameState("select-card");
 		setPlayedCards({ player: null, left: null, center: null, right: null });
 		setBoardPositions(["player", "left", "center", "right"]);
+		setTurnOrder(["player", "left", "center", "right"]);
 
 		// If both hand and deck are empty after this round,
 		// reshuffle reserve into deck and draw 5 new cards
 		if (hand.length === 0 && decks.player.length === 0) {
-			const reshuffledDeck = shuffleDeck(updatedReserves.player);
+			const reshuffledDeck = shuffleDeck(updatedReserves.player) as CardData[];
 
 			setDecks({
 				player: reshuffledDeck,
@@ -459,10 +458,10 @@ export default function App() {
 								animate={{ opacity: 1, y: 0 }}
 								whileHover={{ scale: 1.05 }}
 								whileTap={{ scale: 0.95 }}
-								onClick={() => boardPositions[0] == "right" ? finishRound() : finishTurn()}
+								onClick={() => boardPositions[0] == turnOrder[3] ? finishRound() : finishTurn()}
 								className="mt-6 px-6 py-3 bg-yellow-500 rounded-xl shadow-lg"
 							>
-								{boardPositions[0] == "right" ? "Finish Round" : "Finish Turn"}
+								{boardPositions[0] == turnOrder[3] ? "Finish Round" : "Finish Turn"}
 							</motion.button>
 						)}
 					</motion.div>

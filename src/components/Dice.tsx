@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Dice1, Dice2, Dice3, Dice4, Dice5, Dice6 } from "lucide-react";
 import type { DiceProps, SingleDieProps } from "../types/types";
+import { randomInt } from "../utils/random";
 
 const diceIcons = {
   1: Dice1,
@@ -50,12 +51,12 @@ export default function Dice({ numDice=0, rollType, rolled, rollable=true, setGa
 		setRolling(true);
 
 		const interval = setInterval(() => {
-			setValues(Array.from({ length: numDice }, () => Math.floor(Math.random() * 6) + 1));
+			setValues(Array.from({ length: numDice }, () => randomInt(1, 6)));
 		}, 100);
 
 		setTimeout(() => {
 			clearInterval(interval);
-			const diceValues = Array.from({ length: numDice }, () => Math.floor(Math.random() * 6) + 1);
+			const diceValues = Array.from({ length: numDice }, () => randomInt(1, 6));
 			setValues(diceValues);
 			const diceResult = diceValues.reduce((total, die) => {
 				if (die === 6) return total + 2;
