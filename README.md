@@ -9,3 +9,12 @@ Then, from main branch, run these commands:
 npm run build
 npm run deploy
 ```
+
+## Gameplay Loop:
+1. select-card (confirm)
+2. select-target (confirm)
+3. attack
+    1. roll-dice-power
+    2. roll-evade-dice
+    3. deal-damage
+4. finish-round
